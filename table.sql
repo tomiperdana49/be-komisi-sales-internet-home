@@ -36,7 +36,10 @@ CREATE TABLE snapshots(
     business_operation ENUM('Internal', 'Resell') NULL DEFAULT NULL,
     is_approved BOOLEAN NOT NULL DEFAULT FALSE,
     is_adjusted BOOLEAN NOT NULL DEFAULT FALSE,
-    INDEX idx_snapshots_period (period)
+    INDEX idx_snapshots_period (period),
+    -- Per-person/per-team reads (commission pages, TV monitoring): without it MySQL scans the whole period per employee.
+    -- Migration: ALTER TABLE snapshots ADD INDEX idx_snapshots_sales_period (sales, period);
+    INDEX idx_snapshots_sales_period (sales, period)
 );
 
 CREATE TABLE snapshot_adjustment (
@@ -81,7 +84,10 @@ CREATE TABLE employee (
     -- access checks read admin_access itself.
     is_admin BOOLEAN NOT NULL DEFAULT false,
     -- Epoch milliseconds; any token issued before this is rejected (set on logout).
-    tokens_valid_after BIGINT NULL
+    tokens_valid_after BIGINT NULL,
+    -- Every snapshot/churn read joins employee on employee_id.
+    -- Migration: ALTER TABLE employee ADD INDEX idx_employee_employee_id (employee_id);
+    INDEX idx_employee_employee_id (employee_id)
 );
 
 CREATE TABLE status_period (
