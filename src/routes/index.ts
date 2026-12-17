@@ -113,6 +113,10 @@ router.put("/summary/period-closing", authMiddleware, superAdminMiddleware, (c) 
 router.delete("/summary/period-closing", authMiddleware, superAdminMiddleware, (c) =>
   container.summaryController.reopenPeriod(c),
 );
+router.get("/summary/period-sync", authMiddleware, superAdminMiddleware, (c) => container.summaryController.periodSync(c));
+router.post("/summary/period-sync", authMiddleware, superAdminMiddleware, (c) =>
+  container.summaryController.startPeriodSync(c),
+);
 router.get("/summary/target-override", authMiddleware, adminMiddleware, (c) =>
   container.targetOverrideController.list(c),
 );

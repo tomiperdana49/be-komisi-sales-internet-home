@@ -42,6 +42,12 @@ export class NotFoundException extends HttpException {
   }
 }
 
+export class ConflictException extends HttpException {
+  constructor(message = "Conflict", details?: string) {
+    super(409, message, details);
+  }
+}
+
 export class TooManyRequestsException extends HttpException {
   constructor(
     message = "Too many requests",

@@ -18,6 +18,7 @@ import { PeriodClosingRepository } from "./repository/period-closing.repository"
 import { TargetOverrideRepository } from "./repository/target-override.repository";
 import { AdminAccessRepository } from "./repository/admin-access.repository";
 import { TestimonialRepository } from "./repository/testimonial.repository";
+import { PeriodSyncRepository } from "./repository/period-sync.repository";
 
 import { EmployeeService } from "./service/employee.service";
 import { SnapshotService } from "./service/snapshot.service";
@@ -37,6 +38,7 @@ import { PeriodClosingService } from "./service/period-closing.service";
 import { TargetOverrideService } from "./service/target-override.service";
 import { AdminAccessService } from "./service/admin-access.service";
 import { TestimonialService } from "./service/testimonial.service";
+import { PeriodSyncService } from "./service/period-sync.service";
 
 import { TvController } from "./controller/tv.controller";
 import { PhotoCutoutService } from "./service/photo-cutout.service";
@@ -128,6 +130,21 @@ class Container {
     this.sdrCommissionRuleService,
     this.testimonialRepository,
   );
+  readonly periodSyncService = new PeriodSyncService({
+    appDatabase: this.appDatabase,
+    repository: new PeriodSyncRepository(this.appDatabase),
+    newCustomerService: this.newCustomerService,
+    oldCustomerService: this.oldCustomerService,
+    churnService: this.churnService,
+    employeeService: this.employeeService,
+    nusaworkService: this.nusaworkService,
+    adminAccessRepository: this.adminAccessRepository,
+    snapshotRepository: this.snapshotRepository,
+    commissionRuleService: this.commissionRuleService,
+    sdrCommissionRuleService: this.sdrCommissionRuleService,
+    commissionService: this.commissionService,
+    periodClosingService: this.periodClosingService,
+  });
 
   // Controllers
   readonly healthController = new HealthController();
@@ -144,6 +161,7 @@ class Container {
     this.consistencyBonusService,
     this.periodClosingService,
     this.commissionRuleService,
+    this.periodSyncService,
   );
   readonly commissionRuleController = new CommissionRuleController(
     this.commissionRuleService,

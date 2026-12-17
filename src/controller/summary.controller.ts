@@ -12,6 +12,7 @@ import { ADJUSTABLE_FIELD_COLUMNS, type AdjustableSnapshotFields } from "../inte
 import type { ConsistencyBonusItem, IConsistencyBonusService } from "../interface/consistency-bonus.interface";
 import type { IPeriodClosingService } from "../interface/period-closing.interface";
 import type { ICommissionRulesProvider } from "../interface/commission-rules.interface";
+import type { PeriodSyncService } from "../service/period-sync.service";
 
 /** Admin-only cross-employee views: every Account Manager/Manager/invoice/churn row for a period — a branch Admin gets only their branch's rows (adminMiddleware). */
 export class SummaryController {
@@ -22,6 +23,7 @@ export class SummaryController {
     private readonly consistencyBonusService: IConsistencyBonusService,
     private readonly periodClosingService: IPeriodClosingService,
     private readonly commissionRuleService: ICommissionRulesProvider,
+    private readonly periodSyncService: PeriodSyncService,
   ) {}
 
   async sales(c: Context) {
@@ -306,8 +308,33 @@ export class SummaryController {
 
   async closePeriod(c: Context) {
     const period = resolvePeriodFromQuery(c);
-    await this.periodClosingService.close(period, c.get("user").sub);
+    // Waits for a running sync, so a period is never frozen half-pulled.
+    await this.periodSyncService.closeWhenIdle(period, c.get("user").sub);
     return c.json(successResponse("Period closed successfully"));
+  }
+
+  /** "Terakhir sync" of a period and its latest "Sync sekarang" run (polled while one runs). */
+  async periodSync(c: Context) {
+    const period = resolvePeriodFromQuery(c);
+    const state = await this.periodSyncService.getState(period);
+    const ids = [...new Set([state.run?.by, ...Object.values(state.steps).map((s) => s?.by)].filter((x): x is string => !!x))];
+    const names = new Map((await this.employeeService.findByEmployeeIds(ids)).map((e) => [e.employee_id, e.name]));
+    return c.json(
+      successResponse("Period sync state retrieved successfully", {
+        ...state,
+        runByName: state.run ? (names.get(state.run.by) ?? null) : null,
+        stepByNames: Object.fromEntries(
+          Object.entries(state.steps).map(([step, log]) => [step, log?.by ? (names.get(log.by) ?? null) : null]),
+        ),
+      }),
+    );
+  }
+
+  /** Super Admin "Sync sekarang": pulls an open period from NIS in the background. */
+  async startPeriodSync(c: Context) {
+    const period = resolvePeriodFromQuery(c);
+    const run = await this.periodSyncService.startManual(period, c.get("user").sub);
+    return c.json(successResponse("Period sync started", run), 202);
   }
 
   async reopenPeriod(c: Context) {
